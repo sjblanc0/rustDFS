@@ -44,5 +44,5 @@ jobs:
         uses: ./.github/workflows/build-action
         with:
           command: |
-            cargo install cargo-machete && \
+            cargo install cargo-machete --version 0.9.0 --locked && \
               cargo machete
