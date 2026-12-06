@@ -182,7 +182,7 @@ impl NameNode for NameNodeService {
         let desc = self.file_mgr.read(&req.file_name).await?;
 
         self.log_mgr.write(LogLevel::Info, || {
-            format!("Providing file descriptor for read: {}", &req.file_name)
+            format!("Providing file descriptor for read: {}", req.file_name)
         });
 
         let res = ReadResponse {
