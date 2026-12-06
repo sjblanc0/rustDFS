@@ -114,6 +114,7 @@ impl DataNode for DataNodeService {
 
         tasks.spawn(async move {
             let mut writer: Option<BufWriter<File>> = None;
+            let mut init_sent = false;
 
             while let Some(res) = req_stream.next().await {
                 match res {
@@ -134,11 +135,16 @@ impl DataNode for DataNodeService {
 
                         match req.replicas.len() {
                             0 => {
-                                if !tx_init_a.is_closed() {
+                                // The replicator only needs the target once.
+                                // Sending on every chunk can block on the
+                                // capacity-1 channel and fail once the
+                                // replicator has already moved on.
+                                if !init_sent {
                                     tx_init_a
                                         .send(None)
                                         .await
                                         .map_err(status_err_internal_channel)?;
+                                    init_sent = true;
                                 }
 
                                 tx_client_a
@@ -153,11 +159,12 @@ impl DataNode for DataNodeService {
                                     replicas: req.replicas[1..].to_vec(),
                                 };
 
-                                if !tx_init_a.is_closed() {
+                                if !init_sent {
                                     tx_init_a
                                         .send(Some(req.replicas[0].clone()))
                                         .await
                                         .map_err(status_err_internal_channel)?;
+                                    init_sent = true;
                                 }
 
                                 tx_repl.send(repl).await.map_err(status_err_forwarding)?;
