@@ -8,7 +8,7 @@ Files are split into configurable fixed-size blocks (default 4 MB), distributed 
 
 | Crate | Binary / Library | Description |
 |---|---|---|
-| `client` | `librustdfs_client` | Client library with Rust API (`RdfsClient`, `RdfsFile`) and C FFI (`rdfs_connect`, `rdfs_open`, etc.) for reading / writing files to the cluster via gRPC streaming |
+| `client` | `librustdfs_client` | Client library with Rust API (`RustDFSClient`, `RustDFSFile`) and C FFI (`rdfs_connect`, `rdfs_open`, etc.) for reading / writing files to the cluster via gRPC streaming |
 | `cli` | `rustDFS-client` | CLI wrapper around `client` — parses args, drives read/write operations |
 | `name_node` | `rustDFS-namenode` | Metadata server — manages the file namespace, allocates blocks, assigns data nodes, issues write leases, and tracks data node liveness via heartbeats |
 | `data_node` | `rustDFS-datanode` | Storage server — persists blocks on local disk, chains replication to peer data nodes, and sends periodic heartbeats to the name node |

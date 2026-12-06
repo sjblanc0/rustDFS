@@ -6,7 +6,7 @@ RUN apt-get update && apt-get install -y protobuf-compiler && rm -rf /var/lib/ap
 
 WORKDIR /build
 COPY . .
-RUN cargo build --release
+RUN cargo build --release -p rustdfs-client
 
 # ── runtime stage ─────────────────────────────────────────────────────────────
 FROM gcc:latest

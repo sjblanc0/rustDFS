@@ -46,9 +46,7 @@ pub unsafe extern "C" fn rdfs_connect(
     }
 
     let host_str = match unsafe { CStr::from_ptr(host) }.to_str() {
-        Ok(s) => {
-            s.to_string()
-        }
+        Ok(s) => s.to_string(),
         Err(_) => {
             let err = RustDFSError::Custom("Invalid UTF-8 in host string".to_string());
             set_last_error(&err);
@@ -56,13 +54,8 @@ pub unsafe extern "C" fn rdfs_connect(
         }
     };
 
-    let rt = match TokioBuilder::new_multi_thread()
-        .enable_all()
-        .build()
-    {
-        Ok(rt) => {
-            Arc::new(rt)
-        }
+    let rt = match TokioBuilder::new_multi_thread().enable_all().build() {
+        Ok(rt) => Arc::new(rt),
         Err(e) => {
             let err = RustDFSError::Custom(format!("Failed to create runtime: {}", e));
             set_last_error(&err);
@@ -71,9 +64,7 @@ pub unsafe extern "C" fn rdfs_connect(
     };
 
     let client = match rt.block_on(RustDFSClient::connect(&host_str, port)) {
-        Ok(c) => {
-            c
-        }
+        Ok(c) => c,
         Err(e) => {
             set_last_error(&e);
             return -1;

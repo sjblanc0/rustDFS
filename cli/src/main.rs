@@ -15,28 +15,17 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt, BufReader, BufWriter};
 
 #[tokio::main]
 async fn main() {
-    let args = RustDFSArgs::new();
-    let op = args.op.clone();
-    let host = args.host.clone();
-    let source = args.source.clone();
-    let dest = args.dest.clone();
+    let RustDFSArgs {
+        op,
+        host,
+        source,
+        dest,
+    } = RustDFSArgs::new();
 
-    // Parse host:port
-    let parts: Vec<&str> = host.split(':').collect();
-    if parts.len() != 2 {
-        eprintln!("Invalid host format. Expected host:port, got: {}", host);
-        std::process::exit(1);
-    }
-    let hostname = parts[0];
-    let port: u16 = parts[1].parse().unwrap_or_else(|_| {
-        eprintln!("Invalid port: {}", parts[1]);
-        std::process::exit(1);
-    });
-
-    let mut client = RustDFSClient::connect(hostname, port)
+    let mut client = RustDFSClient::connect_from_str(&host)
         .await
         .unwrap_or_else(|e| {
-            eprintln!("Failed to connect: {}", e);
+            eprintln!("Failed to connect to {}: {}", host, e);
             std::process::exit(1);
         });
 

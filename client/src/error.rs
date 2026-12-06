@@ -86,7 +86,11 @@ thread_local! {
  * by [get_last_error].
  */
 pub fn set_last_error(err: &RustDFSError) {
-    let msg = CString::new(err.to_string()).unwrap();
+    // Strip interior NULs: CString::new would reject them, and panicking
+    // from an FFI error path would abort the caller's process.
+    let mut bytes = err.to_string().into_bytes();
+    bytes.retain(|b| *b != 0);
+    let msg = CString::new(bytes).unwrap_or_default();
 
     LAST_ERROR.with(|cell| {
         *cell.borrow_mut() = Some(msg);

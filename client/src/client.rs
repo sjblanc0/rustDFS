@@ -1,4 +1,3 @@
-use core::str;
 use futures::StreamExt;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::sync::mpsc;
@@ -42,7 +41,7 @@ impl RustDFSClient {
     /**
      * Connect to the name node.
      *
-     *  @param host - Host string in "host:port" format.
+     *  @param host - Hostname or IP address.
      *  @param port - Port number.
      *  @return Result<Self>
      */
@@ -446,34 +445,27 @@ impl RustDFSFile {
                 }
                 state.closed = true;
 
-                let mut err = None;
-
                 // Finalize current block if one is open
-                if state.current_block.is_some()
-                    && let Err(e) = finalize_current_block(state).await
-                {
-                    err = Some(e);
-                }
+                let finalize_res = finalize_current_block(state).await;
 
                 // Abort lease renewal
                 state.lease_handle.abort();
 
-                // Send WriteEnd
+                // Send WriteEnd; report the finalize error first if both fail.
                 let end_req = WriteEndRequest {
                     file_name: state.file_name.clone(),
                     operation_id: state.op_id.clone(),
-                    success: err.is_none(),
+                    success: finalize_res.is_ok(),
                 };
-                state
+                let end_res = state
                     .name
                     .write_end(end_req)
                     .await
-                    .map_err(RustDFSError::TonicStatus)?;
+                    .map_err(RustDFSError::TonicStatus);
 
-                match err {
-                    Some(e) => Err(e),
-                    None => Ok(()),
-                }
+                finalize_res?;
+                end_res?;
+                Ok(())
             }
         }
     }
@@ -496,8 +488,15 @@ async fn allocate_block(state: &mut WriteState) -> Result<()> {
         .map_err(RustDFSError::TonicStatus)?
         .into_inner();
 
-    let block = add_res.block.unwrap();
-    let data_host = to_host_addr(&block.nodes[0]);
+    let block = add_res.block.ok_or_else(|| {
+        let msg = format!("Name node returned no block for file: {}", state.file_name);
+        RustDFSError::Custom(msg)
+    })?;
+    let primary = block.nodes.first().ok_or_else(|| {
+        let msg = format!("Block {} has no data nodes", block.block_id);
+        RustDFSError::Custom(msg)
+    })?;
+    let data_host = to_host_addr(primary);
     let mut data = data_client(&data_host).await?;
 
     let (tx, rx) = mpsc::channel::<WriteRequest>(CHANNEL_SIZE);

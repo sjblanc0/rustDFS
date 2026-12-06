@@ -1,10 +1,9 @@
-/**
- * rustDFS client library.
- *
- * Provides [RustDFSClient] for connecting to a rustDFS cluster
- * and [RustDFSFile] for reading and writing files. Also exposes
- * a C-compatible FFI through [ffi].
- */
+//! rustDFS client library.
+//!
+//! Provides [RustDFSClient] for connecting to a rustDFS cluster
+//! and [RustDFSFile] for reading and writing files. Also exposes
+//! a C-compatible FFI through [ffi].
+
 mod client;
 pub mod error;
 pub mod ffi;
